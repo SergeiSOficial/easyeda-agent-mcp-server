@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { WebSocketBridge } from '../bridge';
+import { textResult } from './tool-result';
 
 export function registerLibTools(server: McpServer, bridge: WebSocketBridge): void {
 	server.tool(
@@ -14,7 +15,7 @@ export function registerLibTools(server: McpServer, bridge: WebSocketBridge): vo
 		},
 		async (params) => {
 			const result = await bridge.send('lib.device.search', params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -27,7 +28,7 @@ export function registerLibTools(server: McpServer, bridge: WebSocketBridge): vo
 		},
 		async ({ deviceUuid, libraryUuid }) => {
 			const result = await bridge.send('lib.device.get', { deviceUuid, libraryUuid });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -42,7 +43,7 @@ export function registerLibTools(server: McpServer, bridge: WebSocketBridge): vo
 		},
 		async ({ lcscIds, libraryUuid }) => {
 			const result = await bridge.send('lib.device.getByLcscIds', { lcscIds, libraryUuid });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -52,7 +53,7 @@ export function registerLibTools(server: McpServer, bridge: WebSocketBridge): vo
 		{},
 		async () => {
 			const result = await bridge.send('lib.getSystemLibraryUuid');
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -62,7 +63,7 @@ export function registerLibTools(server: McpServer, bridge: WebSocketBridge): vo
 		{},
 		async () => {
 			const result = await bridge.send('lib.getAllLibraries');
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 }

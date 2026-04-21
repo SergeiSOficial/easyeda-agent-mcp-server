@@ -1,40 +1,37 @@
 import * as extensionConfig from '../../extension.json';
-import { connectToMcpServer, disconnectFromMcpServer } from './ws-client';
-
-let connected = false;
+import { disconnectFromMcpServer, startMcpBridge } from './ws-client';
+import { getLastError } from './agent-state';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function activate(status?: 'onStartupFinished', arg?: string): void {}
+export function activate(status?: 'onStartupFinished', arg?: string): void {
+	startMcpBridge(extensionConfig.uuid);
+}
 
-export function connectClaude(): void {
-	if (connected) {
-		eda.sys_Message.showWarningMessage('Already connected to Claude MCP Server');
-		return;
-	}
+startMcpBridge(extensionConfig.uuid);
+
+export function reconnectAgent(): void {
 	try {
-		connectToMcpServer(extensionConfig.uuid);
-		connected = true;
+		disconnectFromMcpServer(extensionConfig.uuid);
+		startMcpBridge(extensionConfig.uuid);
 	} catch (err: any) {
-		eda.sys_Dialog.showErrorMessage(
-			`Failed to connect: ${err instanceof Error ? err.message : String(err)}`,
-			'Connection Error',
+		eda.sys_Dialog.showInformationMessage(
+			`Failed to restart bridge: ${err instanceof Error ? err.message : String(err)}`,
+			'EasyEDA Agent',
 		);
 	}
 }
 
-export function disconnectClaude(): void {
-	if (!connected) {
-		eda.sys_Message.showWarningMessage('Not connected to Claude MCP Server');
-		return;
-	}
-	disconnectFromMcpServer(extensionConfig.uuid);
-	connected = false;
-	eda.sys_Message.showMessage('Disconnected from Claude MCP Server');
+export function showStatus(): void {
+	const lastError = getLastError();
+	const message = lastError
+		? `EasyEDA Agent is running.\nLast error: ${lastError.message}\nAt: ${lastError.at}`
+		: 'EasyEDA Agent is running and will auto-connect to the local MCP server.';
+	eda.sys_Dialog.showInformationMessage(message, 'EasyEDA Agent');
 }
 
 export function about(): void {
 	eda.sys_Dialog.showInformationMessage(
-		`EasyEDA Agent - MCP Bridge for Claude Code\nVersion ${extensionConfig.version}`,
+		`EasyEDA Agent - MCP Bridge for Claude Code and Codex\nVersion ${extensionConfig.version}`,
 		'About',
 	);
 }

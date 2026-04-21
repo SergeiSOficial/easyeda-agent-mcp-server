@@ -1,10 +1,12 @@
 {
 	"compilerOptions": {
 		"target": "ES2022",
-		"module": "CommonJS",
-		"moduleResolution": "Node10",
+		"module": "Node16",
+		"moduleResolution": "Node16",
+		"lib": ["ES2022", "DOM"],
+		"types": ["node", "@jlceda/pro-api-types"],
 		"outDir": "./dist",
-		"rootDir": "./src",
+		"rootDir": ".",
 		"strict": true,
 		"esModuleInterop": true,
 		"allowSyntheticDefaultImports": true,
@@ -14,6 +16,6 @@
 		"declaration": true,
 		"sourceMap": true
 	},
-	"include": ["src/mcp-server/**/*"],
-	"exclude": ["node_modules", "dist", "src/extension"]
+	"include": ["src/**/*", "config/**/*.ts", "build/**/*.ts", "tests/**/*.ts"],
+	"exclude": ["node_modules", "dist"]
 }

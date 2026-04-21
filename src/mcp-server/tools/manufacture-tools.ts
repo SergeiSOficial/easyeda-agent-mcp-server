@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { WebSocketBridge } from '../bridge';
+import { textResult } from './tool-result';
 
 const EXPORT_HANDLER_MAP: Record<string, string> = {
 	dsn: 'pcb.manufacture.getDsnFile',
@@ -45,7 +46,7 @@ Use fileType for sub-formats: "xlsx"/"csv" (bom, pick_and_place), "step"/"obj" (
 		},
 		async ({ format, fileName, fileType }) => {
 			const result = await bridge.send(EXPORT_HANDLER_MAP[format], { fileName, fileType });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -62,7 +63,7 @@ Formats: autoroute_json (JSON autoroute), autolayout_json (JSON autolayout), aut
 		},
 		async ({ format, data, fileName }) => {
 			const result = await bridge.send(IMPORT_HANDLER_MAP[format], { data, fileName });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 }

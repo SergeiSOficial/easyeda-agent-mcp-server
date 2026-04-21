@@ -27,15 +27,17 @@ function fixUuid(uuid?: string): string {
 }
 
 function main() {
+	const rootDir = __dirname + '/../';
+	const releaseDir = rootDir + 'release/';
 	if (!testUuid(extensionConfig.uuid)) {
 		const newExtensionConfig = { ...extensionConfig };
 		// @ts-ignore
 		delete newExtensionConfig.default;
 		newExtensionConfig.uuid = fixUuid(extensionConfig.uuid);
-		fs.writeJsonSync(__dirname + '/../extension.json', newExtensionConfig, { spaces: '\t', EOL: '\n', encoding: 'utf-8' });
+		fs.writeJsonSync(rootDir + 'extension.json', newExtensionConfig, { spaces: '\t', EOL: '\n', encoding: 'utf-8' });
 	}
-	const filepathListWithoutFilter = fs.readdirSync(__dirname + '/../', { encoding: 'utf-8', recursive: true });
-	const edaignoreListWithoutResolve = multiLineStrToArray(fs.readFileSync(__dirname + '/../.edaignore', { encoding: 'utf-8' }));
+	const filepathListWithoutFilter = fs.readdirSync(rootDir, { encoding: 'utf-8', recursive: true });
+	const edaignoreListWithoutResolve = multiLineStrToArray(fs.readFileSync(rootDir + '.edaignore', { encoding: 'utf-8' }));
 	const edaignoreList: Array<string> = [];
 	for (const edaignoreLine of edaignoreListWithoutResolve) {
 		if (edaignoreLine.endsWith('/') || edaignoreLine.endsWith('\\')) {
@@ -48,18 +50,19 @@ function main() {
 	const filepathListWithoutResolve = edaignore.filter(filepathListWithoutFilter);
 	const fileList: Array<string> = [];
 	for (const filepath of filepathListWithoutResolve) {
-		if (fs.lstatSync(__dirname + '/../' + filepath).isFile()) {
+		if (fs.lstatSync(rootDir + filepath).isFile()) {
 			fileList.push(filepath.replace(/\\/g, '/'));
 		}
 	}
 
 	const zip = new JSZip();
 	for (const file of fileList) {
-		zip.file(file, fs.createReadStream(__dirname + '/../' + file));
+		zip.file(file, fs.createReadStream(rootDir + file));
 	}
 
+	fs.ensureDirSync(releaseDir);
 	zip.generateNodeStream({ type: 'nodebuffer', streamFiles: true }).pipe(
-		fs.createWriteStream(__dirname + '/dist/' + extensionConfig.name + '_v' + extensionConfig.version + '.eext'),
+		fs.createWriteStream(releaseDir + extensionConfig.name + '_v' + extensionConfig.version + '.eext'),
 	);
 }
 

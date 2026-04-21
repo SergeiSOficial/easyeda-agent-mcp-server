@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { WebSocketBridge } from '../bridge';
+import { textResult } from './tool-result';
 
 export function registerAnalysisTools(server: McpServer, bridge: WebSocketBridge): void {
 	server.tool(
@@ -11,7 +12,7 @@ export function registerAnalysisTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async ({ net }) => {
 			const result = await bridge.send('pcb.net.highlight', { net });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -23,7 +24,7 @@ export function registerAnalysisTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async ({ net }) => {
 			const result = await bridge.send('pcb.net.select', { net });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -36,7 +37,7 @@ export function registerAnalysisTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async ({ x, y }) => {
 			const result = await bridge.send('pcb.document.navigateTo', { x, y });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -51,7 +52,7 @@ export function registerAnalysisTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async ({ left, right, top, bottom }) => {
 			const result = await bridge.send('pcb.document.navigateToRegion', { left, right, top, bottom });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -61,7 +62,7 @@ export function registerAnalysisTools(server: McpServer, bridge: WebSocketBridge
 		{},
 		async () => {
 			const result = await bridge.send('pcb.document.zoomToBoardOutline');
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -74,7 +75,7 @@ export function registerAnalysisTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async ({ x, y }) => {
 			const result = await bridge.send('pcb.document.getPrimitiveAtPoint', { x, y });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -95,7 +96,7 @@ export function registerAnalysisTools(server: McpServer, bridge: WebSocketBridge
 			const result = await bridge.send('pcb.document.getPrimitivesInRegion', {
 				left, right, top, bottom, leftToRight,
 			});
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -110,10 +111,10 @@ export function registerAnalysisTools(server: McpServer, bridge: WebSocketBridge
 		async ({ action, offsetX, offsetY }) => {
 			if (action === 'get') {
 				const result = await bridge.send('pcb.document.getCanvasOrigin');
-				return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+				return textResult(result);
 			}
 			const result = await bridge.send('pcb.document.setCanvasOrigin', { offsetX, offsetY });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -131,7 +132,7 @@ export function registerAnalysisTools(server: McpServer, bridge: WebSocketBridge
 					? 'pcb.document.convertCanvasToData'
 					: 'pcb.document.convertDataToCanvas';
 			const result = await bridge.send(method, { x, y });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -143,7 +144,7 @@ export function registerAnalysisTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async ({ uuid }) => {
 			const result = await bridge.send('pcb.document.importChanges', { uuid });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 }

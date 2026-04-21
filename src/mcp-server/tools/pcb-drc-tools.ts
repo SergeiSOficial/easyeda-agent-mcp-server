@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { WebSocketBridge } from '../bridge';
+import { textResult } from './tool-result';
 
 const RULE_CONFIG_HANDLERS: Record<string, string> = {
 	get_current_name: 'pcb.drc.getCurrentRuleConfigName',
@@ -72,7 +73,7 @@ export function registerPcbDrcTools(server: McpServer, bridge: WebSocketBridge):
 				])
 				.describe('Action to perform'),
 			configurationName: z.string().optional().describe('Config name'),
-			ruleConfiguration: z.record(z.any()).optional().describe('Rule config object (for save)'),
+			ruleConfiguration: z.record(z.string(), z.any()).optional().describe('Rule config object (for save)'),
 			allowOverwrite: z.boolean().optional().describe('Allow overwrite (for save)'),
 			includeSystem: z.boolean().optional().describe('Include system configs (for get_all)'),
 			originalName: z.string().optional().describe('Current name (for rename)'),
@@ -80,7 +81,7 @@ export function registerPcbDrcTools(server: McpServer, bridge: WebSocketBridge):
 		},
 		async ({ action, ...params }) => {
 			const result = await bridge.send(RULE_CONFIG_HANDLERS[action], params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -96,13 +97,13 @@ export function registerPcbDrcTools(server: McpServer, bridge: WebSocketBridge):
 			action: z
 				.enum(['overwrite_net', 'get_net_by_net', 'overwrite_net_by_net', 'get_region', 'overwrite_region'])
 				.describe('Action to perform'),
-			netRules: z.array(z.record(z.any())).optional().describe('Net rules array (for overwrite_net)'),
-			netByNetRules: z.record(z.any()).optional().describe('Net-by-net rules (for overwrite_net_by_net)'),
-			regionRules: z.array(z.record(z.any())).optional().describe('Region rules array (for overwrite_region)'),
+			netRules: z.array(z.record(z.string(), z.any())).optional().describe('Net rules array (for overwrite_net)'),
+			netByNetRules: z.record(z.string(), z.any()).optional().describe('Net-by-net rules (for overwrite_net_by_net)'),
+			regionRules: z.array(z.record(z.string(), z.any())).optional().describe('Region rules array (for overwrite_region)'),
 		},
 		async ({ action, ...params }) => {
 			const result = await bridge.send(NET_RULES_HANDLERS[action], params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -122,13 +123,13 @@ export function registerPcbDrcTools(server: McpServer, bridge: WebSocketBridge):
 			netClassName: z.string().optional().describe('Net class name'),
 			nets: z.array(z.string()).optional().describe('Net names array (for create)'),
 			net: z.union([z.string(), z.array(z.string())]).optional().describe('Net name(s) (for add_net, remove_net)'),
-			color: z.record(z.any()).optional().describe('Color config (for create)'),
+			color: z.record(z.string(), z.any()).optional().describe('Color config (for create)'),
 			originalName: z.string().optional().describe('Current name (for rename)'),
 			newName: z.string().optional().describe('New name (for rename)'),
 		},
 		async ({ action, ...params }) => {
 			const result = await bridge.send(NET_CLASS_HANDLERS[action], params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -159,10 +160,10 @@ export function registerPcbDrcTools(server: McpServer, bridge: WebSocketBridge):
 				if (negativeNet !== undefined) {
 					results.negative = await bridge.send('pcb.drc.modifyDiffPairNegativeNet', { name, negativeNet });
 				}
-				return { content: [{ type: 'text', text: JSON.stringify(results, null, 2) }] };
+				return textResult(results);
 			}
 			const result = await bridge.send(DIFF_PAIR_HANDLERS[action], { name, positiveNet, negativeNet, originalName, newName });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -182,13 +183,13 @@ export function registerPcbDrcTools(server: McpServer, bridge: WebSocketBridge):
 			name: z.string().optional().describe('Group name'),
 			nets: z.array(z.string()).optional().describe('Net names array (for create)'),
 			net: z.union([z.string(), z.array(z.string())]).optional().describe('Net name(s) (for add_net, remove_net)'),
-			color: z.record(z.any()).optional().describe('Color config (for create)'),
+			color: z.record(z.string(), z.any()).optional().describe('Color config (for create)'),
 			originalName: z.string().optional().describe('Current name (for rename)'),
 			newName: z.string().optional().describe('New name (for rename)'),
 		},
 		async ({ action, ...params }) => {
 			const result = await bridge.send(EQUAL_LENGTH_HANDLERS[action], params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -212,7 +213,7 @@ export function registerPcbDrcTools(server: McpServer, bridge: WebSocketBridge):
 		},
 		async ({ action, ...params }) => {
 			const result = await bridge.send(PAD_PAIR_HANDLERS[action], params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 }

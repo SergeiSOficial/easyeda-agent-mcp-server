@@ -1,0 +1,168 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import ts from 'typescript';
+
+const root = path.resolve(import.meta.dirname, '..');
+const apiTypesRoot = path.join(root, 'node_modules', '@jlceda', 'pro-api-types');
+const apiTypesPath = path.join(apiTypesRoot, 'index.d.ts');
+const apiTypesPackage = JSON.parse(fs.readFileSync(path.join(apiTypesRoot, 'package.json'), 'utf8'));
+const outputPath = path.join(root, 'src', 'generated', 'api-manifest.ts');
+
+const sourceText = fs.readFileSync(apiTypesPath, 'utf8');
+const sourceFile = ts.createSourceFile(apiTypesPath, sourceText, ts.ScriptTarget.Latest, true);
+
+/** @type {Map<string, string>} */
+const edaPropertyByClass = new Map();
+/** @type {Map<string, ts.ClassDeclaration>} */
+const classes = new Map();
+
+function groupForProperty(property) {
+	if (property.startsWith('sys_')) return 'System';
+	if (property.startsWith('dmt_')) return 'Document Tree';
+	if (property.startsWith('sch_')) return 'Schematic & Symbol';
+	if (property.startsWith('pcb_')) return 'PCB & Footprint';
+	if (property.startsWith('pnl_')) return 'Panel';
+	if (property.startsWith('lib_')) return 'Integrated Library';
+	return 'Other';
+}
+
+function profileFor(property, method) {
+	const systemAdmin = new Set([
+		'sys_Dialog',
+		'sys_FileManager',
+		'sys_FileSystem',
+		'sys_HeaderMenu',
+		'sys_IFrame',
+		'sys_LoadingAndProgressBar',
+		'sys_Message',
+		'sys_MessageBox',
+		'sys_MessageBus',
+		'sys_PanelControl',
+		'sys_RightClickMenu',
+		'sys_Setting',
+		'sys_ShortcutKey',
+		'sys_Storage',
+		'sys_Timer',
+		'sys_ToastMessage',
+		'sys_Tool',
+		'sys_WebSocket',
+		'sys_Window',
+	]);
+
+	if (property.startsWith('dmt_') || property.startsWith('pnl_') || systemAdmin.has(property)) {
+		return 'admin';
+	}
+
+	if (/^(create|modify|delete|remove|set|save|import|upload|rename|add|overwrite|clear|select|highlight|close|open|register|send|start|stop|push|replace|move)/i.test(method)) {
+		return 'edit';
+	}
+
+	return 'read';
+}
+
+function isCallbackType(typeText) {
+	return /=>|\bFunction\b|\bEventListener\b|\bCallback\b|\bAbortSignal\b/.test(typeText);
+}
+
+function hasModifier(node, kind) {
+	return Boolean(node.modifiers?.some((modifier) => modifier.kind === kind));
+}
+
+function visit(node) {
+	if (ts.isClassDeclaration(node) && node.name) {
+		classes.set(node.name.text, node);
+	}
+
+	if (ts.isClassDeclaration(node) && node.name?.text === 'EDA') {
+		for (const member of node.members) {
+			if (!ts.isPropertyDeclaration(member)) continue;
+			if (!ts.isIdentifier(member.name) || !member.type) continue;
+			for (const className of member.type.getText(sourceFile).split('|').map((part) => part.trim())) {
+				edaPropertyByClass.set(className, member.name.text);
+			}
+		}
+	}
+
+	ts.forEachChild(node, visit);
+}
+
+visit(sourceFile);
+
+const methods = [];
+const classesOut = [];
+
+for (const [className, property] of [...edaPropertyByClass.entries()].sort((a, b) => a[1].localeCompare(b[1]))) {
+	const declaration = classes.get(className);
+	if (!declaration) continue;
+
+	const byName = new Map();
+	for (const member of declaration.members) {
+		if (!ts.isMethodDeclaration(member)) continue;
+		if (!ts.isIdentifier(member.name)) continue;
+		if (hasModifier(member, ts.SyntaxKind.PrivateKeyword) || hasModifier(member, ts.SyntaxKind.ProtectedKeyword)) continue;
+
+		const name = member.name.text;
+		const params = member.parameters.map((param) => {
+			const type = param.type?.getText(sourceFile) ?? 'any';
+			return {
+				name: param.name.getText(sourceFile),
+				type,
+				optional: Boolean(param.questionToken || param.initializer),
+				rest: Boolean(param.dotDotDotToken),
+			};
+		});
+		const signature = {
+			parameters: params,
+			returnType: member.type?.getText(sourceFile) ?? 'unknown',
+			requiresCallback: params.some((param) => isCallbackType(param.type)),
+		};
+
+		const entry = byName.get(name) ?? {
+			id: `${property}.${name}`,
+			edaProperty: property,
+			className,
+			methodName: name,
+			group: groupForProperty(property),
+			profile: profileFor(property, name),
+			signatures: [],
+			requiresCallback: false,
+		};
+		entry.signatures.push(signature);
+		entry.requiresCallback = entry.requiresCallback || signature.requiresCallback;
+		byName.set(name, entry);
+	}
+
+	const classMethods = [...byName.values()].sort((a, b) => a.methodName.localeCompare(b.methodName));
+	classesOut.push({
+		edaProperty: property,
+		className,
+		group: groupForProperty(property),
+		methods: classMethods.map((method) => method.id),
+	});
+	for (const method of classMethods) {
+		if (!methods.some((existing) => existing.id === method.id)) {
+			methods.push(method);
+		}
+	}
+}
+
+const manifest = {
+	generatedFrom: '@jlceda/pro-api-types',
+	generatedFromVersion: apiTypesPackage.version,
+	groups: [...new Set(classesOut.map((entry) => entry.group))].sort(),
+	classes: classesOut,
+	methods,
+};
+
+fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+fs.writeFileSync(
+	outputPath,
+	`// Generated by scripts/generate-api-manifest.mjs from @jlceda/pro-api-types.\n` +
+	`// Do not edit by hand.\n` +
+	`import type { ApiManifest } from '../shared/api-manifest-types';\n\n` +
+	`export const API_MANIFEST = ${JSON.stringify(manifest, null, '\t')} as const satisfies ApiManifest;\n` +
+	`export const API_METHOD_IDS = API_MANIFEST.methods.map((method) => method.id);\n`,
+	'utf8',
+);
+
+console.log(`Generated ${methods.length} methods across ${classesOut.length} classes -> ${path.relative(root, outputPath)}`);

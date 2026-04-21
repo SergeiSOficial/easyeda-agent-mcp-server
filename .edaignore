@@ -6,8 +6,12 @@
 /build/
 /config/
 /coverage/
+/docs/
+/examples/
 /node_modules/
+/scripts/
 /src/
+/tests/
 /.editorconfig
 /.eslintcache
 /.eslintrc.js
@@ -17,8 +21,10 @@
 /.prettierignore
 /.prettierrc.js
 /.mcp.json
+/.mcp.json.example
 /package-lock.json
 /package.json
+/README.md
 /tsconfig.json
 /release/
 /dist/mcp-server/

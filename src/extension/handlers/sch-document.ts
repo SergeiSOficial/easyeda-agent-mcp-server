@@ -8,7 +8,7 @@ export const schDocumentHandlers: Record<string, (params: Record<string, any>) =
 	},
 
 	'sch.drc.check': async (params) => {
-		return eda.sch_Drc.check(params.strict, params.userInterface);
+		return eda.sch_Drc.check(params.strict ?? true, params.userInterface ?? false, params.includeVerboseError ?? true);
 	},
 
 	'sch.netlist.get': async (params) => {

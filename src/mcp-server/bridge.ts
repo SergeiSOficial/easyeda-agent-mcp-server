@@ -1,4 +1,5 @@
 import { WebSocketServer, WebSocket } from 'ws';
+import { assertProfileAllowed, getBridgeMethodProfile, parseAllowedProfiles, profileList } from './profile-policy';
 
 export interface BridgeRequest {
 	id: string;
@@ -24,17 +25,19 @@ export class WebSocketBridge {
 	private pendingRequests = new Map<string, PendingRequest>();
 	private requestIdCounter = 0;
 	private readonly timeout: number;
+	private readonly allowedProfiles = parseAllowedProfiles();
 
-	constructor(private readonly port: number = 15168, timeout = 30000) {
+	constructor(private readonly port: number = 15168, timeout = 30000, private readonly host = '127.0.0.1') {
 		this.timeout = timeout;
 	}
 
 	start(): Promise<void> {
 		return new Promise((resolve, reject) => {
-			this.wss = new WebSocketServer({ port: this.port });
+			this.wss = new WebSocketServer({ port: this.port, host: this.host });
 
 			this.wss.on('listening', () => {
-				console.error(`[Bridge] WebSocket Server listening on port ${this.port}`);
+				console.error(`[Bridge] WebSocket Server listening on ${this.host}:${this.port}`);
+				console.error(`[Bridge] Enabled profiles: ${profileList(this.allowedProfiles).join(', ')}`);
 				resolve();
 			});
 
@@ -45,6 +48,9 @@ export class WebSocketBridge {
 
 			this.wss.on('connection', (ws) => {
 				console.error('[Bridge] EDA Pro Extension connected');
+				if (this.client && this.client.readyState === WebSocket.OPEN) {
+					this.client.close(1000, 'Replaced by newer EasyEDA Agent extension connection');
+				}
 				this.client = ws;
 
 				ws.on('message', (data) => {
@@ -80,9 +86,22 @@ export class WebSocketBridge {
 		return this.client !== null && this.client.readyState === WebSocket.OPEN;
 	}
 
+	getStatus(): Record<string, unknown> {
+		return {
+			connected: this.isConnected(),
+			host: this.host,
+			port: this.port,
+			pendingRequests: this.pendingRequests.size,
+			allowedProfiles: profileList(this.allowedProfiles),
+			timeoutMs: this.timeout,
+		};
+	}
+
 	async send(method: string, params: Record<string, unknown> = {}): Promise<unknown> {
+		assertProfileAllowed(getBridgeMethodProfile(method), this.allowedProfiles, method);
+
 		if (!this.isConnected()) {
-			throw new Error('EDA Pro Extension is not connected. Please open EDA Pro and click "Connect Claude" first.');
+			throw new Error('EasyEDA Pro extension is not connected. Open EasyEDA Pro with EasyEDA Agent extension installed and external interactions enabled.');
 		}
 
 		const id = String(++this.requestIdCounter);

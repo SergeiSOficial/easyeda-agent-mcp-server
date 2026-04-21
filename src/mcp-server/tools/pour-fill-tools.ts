@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { WebSocketBridge } from '../bridge';
+import { textResult } from './tool-result';
 
 export function registerPourFillTools(server: McpServer, bridge: WebSocketBridge): void {
 	server.tool(
@@ -12,7 +13,7 @@ export function registerPourFillTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async ({ net, layer }) => {
 			const result = await bridge.send('pcb.getAll.pour', { net, layer });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -37,7 +38,7 @@ export function registerPourFillTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async (params) => {
 			const result = await bridge.send('pcb.create.pour', params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -49,7 +50,7 @@ export function registerPourFillTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async ({ ids }) => {
 			const result = await bridge.send('pcb.delete.pour', { ids });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -62,7 +63,7 @@ export function registerPourFillTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async ({ layer, net }) => {
 			const result = await bridge.send('pcb.getAll.fill', { layer, net });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -74,7 +75,7 @@ export function registerPourFillTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async ({ ids }) => {
 			const result = await bridge.send('pcb.delete.fill', { ids });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 }

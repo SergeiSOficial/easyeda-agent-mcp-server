@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { WebSocketBridge } from '../bridge';
+import { textResult } from './tool-result';
 
 const DELETE_HANDLER_MAP: Record<string, string> = {
 	component: 'pcb.delete.component',
@@ -41,7 +42,7 @@ export function registerWriteTools(server: McpServer, bridge: WebSocketBridge): 
 		},
 		async (params) => {
 			const result = await bridge.send('pcb.create.line', params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -59,7 +60,7 @@ export function registerWriteTools(server: McpServer, bridge: WebSocketBridge): 
 		},
 		async (params) => {
 			const result = await bridge.send('pcb.create.polyline', params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -76,7 +77,7 @@ export function registerWriteTools(server: McpServer, bridge: WebSocketBridge): 
 		},
 		async (params) => {
 			const result = await bridge.send('pcb.create.via', params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -95,7 +96,7 @@ export function registerWriteTools(server: McpServer, bridge: WebSocketBridge): 
 		},
 		async (params) => {
 			const result = await bridge.send('pcb.create.arc', params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -112,7 +113,7 @@ export function registerWriteTools(server: McpServer, bridge: WebSocketBridge): 
 		},
 		async (params) => {
 			const result = await bridge.send('pcb.create.pad', params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -133,7 +134,7 @@ export function registerWriteTools(server: McpServer, bridge: WebSocketBridge): 
 		},
 		async (params) => {
 			const result = await bridge.send('pcb.create.pour', params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -150,7 +151,7 @@ export function registerWriteTools(server: McpServer, bridge: WebSocketBridge): 
 		},
 		async (params) => {
 			const result = await bridge.send('pcb.create.fill', params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -168,7 +169,7 @@ export function registerWriteTools(server: McpServer, bridge: WebSocketBridge): 
 		},
 		async (params) => {
 			const result = await bridge.send('pcb.create.region', params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -188,7 +189,7 @@ export function registerWriteTools(server: McpServer, bridge: WebSocketBridge): 
 		},
 		async ({ primitiveId, ...property }) => {
 			const result = await bridge.send('pcb.modify.component', { primitiveId, property });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -207,7 +208,7 @@ export function registerWriteTools(server: McpServer, bridge: WebSocketBridge): 
 		},
 		async ({ primitiveId, ...property }) => {
 			const result = await bridge.send('pcb.modify.line', { primitiveId, property });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -228,12 +229,12 @@ All types support: primitiveLock`,
 				.describe('Primitive type to modify'),
 			primitiveId: z.string().describe('The primitive ID'),
 			property: z
-				.record(z.any())
+				.record(z.string(), z.any())
 				.describe('Properties to modify (see description for valid keys per type)'),
 		},
 		async ({ type, primitiveId, property }) => {
 			const result = await bridge.send(MODIFY_HANDLER_MAP[type], { primitiveId, property });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -252,7 +253,7 @@ All types support: primitiveLock`,
 		},
 		async ({ type, ids }) => {
 			const result = await bridge.send(DELETE_HANDLER_MAP[type], { ids });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -266,7 +267,7 @@ All types support: primitiveLock`,
 		},
 		async ({ uuid }) => {
 			const result = await bridge.send('pcb.document.save', { uuid });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 }

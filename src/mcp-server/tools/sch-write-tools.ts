@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { WebSocketBridge } from '../bridge';
+import { textResult } from './tool-result';
 
 export function registerSchWriteTools(server: McpServer, bridge: WebSocketBridge): void {
 	server.tool(
@@ -8,7 +9,7 @@ export function registerSchWriteTools(server: McpServer, bridge: WebSocketBridge
 		'Create a schematic component from a library device reference. Use lib_search_device or lib_get_device first to get the component object.',
 		{
 			component: z
-				.record(z.any())
+				.record(z.string(), z.any())
 				.describe(
 					'Component object from library search/get (ILIB_DeviceItem or ILIB_DeviceSearchItem), or an object with {deviceUuid, libraryUuid}',
 				),
@@ -22,7 +23,7 @@ export function registerSchWriteTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async (params) => {
 			const result = await bridge.send('sch.component.create', params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -41,7 +42,7 @@ export function registerSchWriteTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async (params) => {
 			const result = await bridge.send('sch.component.createNetFlag', params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -58,7 +59,7 @@ export function registerSchWriteTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async (params) => {
 			const result = await bridge.send('sch.component.createNetPort', params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -72,7 +73,7 @@ export function registerSchWriteTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async ({ ids }) => {
 			const result = await bridge.send('sch.component.delete', { ids });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -97,7 +98,7 @@ export function registerSchWriteTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async ({ primitiveId, ...property }) => {
 			const result = await bridge.send('sch.component.modify', { primitiveId, property });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -128,7 +129,7 @@ export function registerSchWriteTools(server: McpServer, bridge: WebSocketBridge
 				params.lineType = Number(lineType);
 			}
 			const result = await bridge.send('sch.wire.create', params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -142,7 +143,7 @@ export function registerSchWriteTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async ({ ids }) => {
 			const result = await bridge.send('sch.wire.delete', { ids });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -169,7 +170,7 @@ export function registerSchWriteTools(server: McpServer, bridge: WebSocketBridge
 				property.lineType = Number(lineType);
 			}
 			const result = await bridge.send('sch.wire.modify', { primitiveId, property });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -183,7 +184,7 @@ export function registerSchWriteTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async ({ primitiveIds }) => {
 			const result = await bridge.send('sch.select.select', { primitiveIds });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -193,7 +194,7 @@ export function registerSchWriteTools(server: McpServer, bridge: WebSocketBridge
 		{},
 		async () => {
 			const result = await bridge.send('sch.select.clear');
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -209,7 +210,7 @@ export function registerSchWriteTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async ({ type, netlist }) => {
 			const result = await bridge.send('sch.netlist.set', { type, netlist });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -219,7 +220,7 @@ export function registerSchWriteTools(server: McpServer, bridge: WebSocketBridge
 		{},
 		async () => {
 			const result = await bridge.send('sch.document.save');
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -229,7 +230,7 @@ export function registerSchWriteTools(server: McpServer, bridge: WebSocketBridge
 		{},
 		async () => {
 			const result = await bridge.send('sch.document.importChanges');
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 }

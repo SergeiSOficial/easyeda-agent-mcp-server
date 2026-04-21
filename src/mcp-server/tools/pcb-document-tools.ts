@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { WebSocketBridge } from '../bridge';
+import { textResult } from './tool-result';
 
 export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBridge): void {
 	// === Navigation ===
@@ -16,7 +17,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		},
 		async ({ left, right, top, bottom }) => {
 			const result = await bridge.send('pcb.document.navigateToRegion', { left, right, top, bottom });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -26,7 +27,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		{},
 		async () => {
 			const result = await bridge.send('pcb.document.zoomToBoardOutline');
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -41,7 +42,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		},
 		async ({ x, y }) => {
 			const result = await bridge.send('pcb.document.getPrimitiveAtPoint', { x, y });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -66,7 +67,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 				bottom,
 				leftToRight,
 			});
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -78,7 +79,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		{},
 		async () => {
 			const result = await bridge.send('pcb.document.getCanvasOrigin');
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -91,7 +92,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		},
 		async ({ offsetX, offsetY }) => {
 			const result = await bridge.send('pcb.document.setCanvasOrigin', { offsetX, offsetY });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -104,7 +105,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		},
 		async ({ x, y }) => {
 			const result = await bridge.send('pcb.document.convertCanvasToData', { x, y });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -117,7 +118,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		},
 		async ({ x, y }) => {
 			const result = await bridge.send('pcb.document.convertDataToCanvas', { x, y });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -131,7 +132,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		},
 		async ({ uuid }) => {
 			const result = await bridge.send('pcb.document.importChanges', { uuid });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -147,7 +148,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		},
 		async ({ primitiveIds }) => {
 			const result = await bridge.send('pcb.get.component', { primitiveIds });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -161,7 +162,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		},
 		async ({ primitiveIds }) => {
 			const result = await bridge.send('pcb.get.line', { primitiveIds });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -175,7 +176,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		},
 		async ({ primitiveIds }) => {
 			const result = await bridge.send('pcb.get.polyline', { primitiveIds });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -189,7 +190,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		},
 		async ({ primitiveIds }) => {
 			const result = await bridge.send('pcb.get.via', { primitiveIds });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -203,7 +204,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		},
 		async ({ primitiveIds }) => {
 			const result = await bridge.send('pcb.get.pad', { primitiveIds });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -217,7 +218,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		},
 		async ({ primitiveIds }) => {
 			const result = await bridge.send('pcb.get.pour', { primitiveIds });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -231,7 +232,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		},
 		async ({ primitiveIds }) => {
 			const result = await bridge.send('pcb.get.fill', { primitiveIds });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -245,7 +246,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		},
 		async ({ primitiveIds }) => {
 			const result = await bridge.send('pcb.get.arc', { primitiveIds });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -259,7 +260,7 @@ export function registerPcbDocumentTools(server: McpServer, bridge: WebSocketBri
 		},
 		async ({ primitiveIds }) => {
 			const result = await bridge.send('pcb.get.region', { primitiveIds });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 }

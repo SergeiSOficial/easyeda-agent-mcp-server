@@ -1,0 +1,9 @@
+[mcp_servers.easyeda]
+command = 'C:\Program Files\nodejs\node.exe'
+args = ['C:\Users\sergeisavkin.REAMDA\Downloads\EasyedaCodex\easyeda-agent-mcp-server\scripts\codex-mcp-entry.mjs']
+cwd = 'C:\Users\sergeisavkin.REAMDA\Downloads\EasyedaCodex\easyeda-agent-mcp-server'
+enabled = true
+required = false
+startup_timeout_sec = 10
+tool_timeout_sec = 120
+env = { EDA_WS_HOST = "127.0.0.1", EDA_WS_PORT = "15168", EDA_AGENT_PROFILES = "read,edit" }

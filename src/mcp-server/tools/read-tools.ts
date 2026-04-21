@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { WebSocketBridge } from '../bridge';
+import { textResult } from './tool-result';
 
 const GET_ALL_HANDLER_MAP: Record<string, string> = {
 	component: 'pcb.getAll.component',
@@ -50,7 +51,7 @@ Filters by type: component(layer), track/polyline/arc(net,layer), via(net), pad(
 		},
 		async ({ type, net, layer }) => {
 			const result = await bridge.send(GET_ALL_HANDLER_MAP[type], { net, layer });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -65,7 +66,7 @@ Filters by type: component(layer), track/polyline/arc(net,layer), via(net), pad(
 		},
 		async ({ type, primitiveIds }) => {
 			const result = await bridge.send(GET_BY_ID_HANDLER_MAP[type], { primitiveIds });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -75,7 +76,7 @@ Filters by type: component(layer), track/polyline/arc(net,layer), via(net), pad(
 		{},
 		async () => {
 			const result = await bridge.send('pcb.net.getAllNames');
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -91,7 +92,7 @@ Filters by type: component(layer), track/polyline/arc(net,layer), via(net), pad(
 		},
 		async ({ net, types }) => {
 			const result = await bridge.send('pcb.net.getPrimitives', { net, types });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -103,7 +104,7 @@ Filters by type: component(layer), track/polyline/arc(net,layer), via(net), pad(
 		},
 		async ({ net }) => {
 			const result = await bridge.send('pcb.net.getLength', { net });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -113,7 +114,7 @@ Filters by type: component(layer), track/polyline/arc(net,layer), via(net), pad(
 		{},
 		async () => {
 			const result = await bridge.send('pcb.drc.getRuleConfiguration');
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -123,7 +124,7 @@ Filters by type: component(layer), track/polyline/arc(net,layer), via(net), pad(
 		{},
 		async () => {
 			const result = await bridge.send('pcb.drc.getNetRules');
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -135,7 +136,7 @@ Filters by type: component(layer), track/polyline/arc(net,layer), via(net), pad(
 		},
 		async ({ primitiveId }) => {
 			const result = await bridge.send('pcb.component.getPins', { primitiveId });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -149,7 +150,7 @@ Filters by type: component(layer), track/polyline/arc(net,layer), via(net), pad(
 		},
 		async ({ strict, ui, verbose }) => {
 			const result = await bridge.send('pcb.drc.check', { strict, ui, verbose });
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 
@@ -159,7 +160,7 @@ Filters by type: component(layer), track/polyline/arc(net,layer), via(net), pad(
 		{},
 		async () => {
 			const result = await bridge.send('pcb.select.getAll');
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 }

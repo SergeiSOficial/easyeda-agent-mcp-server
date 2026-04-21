@@ -14,11 +14,21 @@ import { pourFillHandlers } from './handlers/pour-fill';
 import { manufactureHandlers } from './handlers/manufacture';
 import { layerHandlers } from './handlers/layer';
 import { pcbPrimitiveHandlers } from './handlers/pcb-primitive';
+import { agentHandlers } from './handlers/agent';
+import { markConnected, recordAgentError } from './agent-state';
 
 const WS_ID = 'mcp-bridge';
-const WS_URL = 'ws://localhost:15168';
+const WS_URL = 'ws://127.0.0.1:15168';
+const RETRY_BASE_MS = 1500;
+const RETRY_MAX_MS = 15000;
+
+let started = false;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let retryAttempt = 0;
+let connected = false;
 
 const allHandlers: Record<string, (params: Record<string, any>) => Promise<any>> = {
+	...agentHandlers,
 	...componentHandlers,
 	...trackHandlers,
 	...viaHandlers,
@@ -37,39 +47,67 @@ const allHandlers: Record<string, (params: Record<string, any>) => Promise<any>>
 	...pcbPrimitiveHandlers,
 };
 
+export function startMcpBridge(extensionUuid: string): void {
+	if (started) return;
+	started = true;
+	connectToMcpServer(extensionUuid);
+}
+
 export function connectToMcpServer(extensionUuid: string): void {
-	eda.sys_WebSocket.register(
-		WS_ID,
-		WS_URL,
-		async (event: MessageEvent<any>) => {
-			let id: string | undefined;
-			try {
-				const message = typeof event.data === 'string' ? event.data : String(event.data);
-				const request = JSON.parse(message);
-				id = request.id;
-				const method: string = request.method;
-				const params: Record<string, any> = request.params || {};
+	try {
+		eda.sys_WebSocket.register(
+			WS_ID,
+			WS_URL,
+			async (event: MessageEvent<any>) => {
+				let id: string | undefined;
+				let method: string | undefined;
+				try {
+					const message = typeof event.data === 'string' ? event.data : String(event.data);
+					const request = JSON.parse(message);
+					id = request.id;
+					method = request.method;
+					if (typeof method !== 'string') {
+						throw new Error('Bridge request missing method');
+					}
+					const params: Record<string, any> = request.params || {};
 
-				const handler = allHandlers[method];
-				if (!handler) {
-					sendResponse(extensionUuid, id!, undefined, `Unknown method: ${method}`);
-					return;
-				}
+					const handler = allHandlers[method];
+					if (!handler) {
+						sendResponse(extensionUuid, id!, undefined, `Unknown method: ${method}`);
+						return;
+					}
 
-				const result = await handler(params);
-				sendResponse(extensionUuid, id!, result);
-			} catch (err: any) {
-				const errorMsg = err instanceof Error ? err.message : String(err);
-				if (id) {
-					sendResponse(extensionUuid, id, undefined, errorMsg);
+					const result = await handler(params);
+					sendResponse(extensionUuid, id!, result);
+				} catch (err: any) {
+					recordAgentError(err, method);
+					const errorMsg = err instanceof Error ? err.message : String(err);
+					if (id) {
+						sendResponse(extensionUuid, id, undefined, errorMsg);
+					}
 				}
-			}
-		},
-		() => {
-			eda.sys_Message.showMessage('Connected to Claude MCP Server');
-		},
-		extensionUuid,
-	);
+			},
+			() => {
+				connected = true;
+				retryAttempt = 0;
+				markConnected();
+			},
+			extensionUuid,
+		);
+	} catch (err) {
+		recordAgentError(err);
+	}
+
+	scheduleReconnect(extensionUuid);
+}
+
+function scheduleReconnect(extensionUuid: string): void {
+	if (retryTimer) clearTimeout(retryTimer);
+
+	const delay = connected ? RETRY_MAX_MS : Math.min(RETRY_BASE_MS * Math.max(1, ++retryAttempt), RETRY_MAX_MS);
+	retryTimer = setTimeout(() => {
+		connectToMcpServer(extensionUuid);
+	}, delay);
 }
 
 function sendResponse(extensionUuid: string, id: string, result?: any, error?: string): void {
@@ -84,8 +122,12 @@ function sendResponse(extensionUuid: string, id: string, result?: any, error?: s
 
 export function disconnectFromMcpServer(extensionUuid: string): void {
 	try {
+		if (retryTimer) clearTimeout(retryTimer);
+		retryTimer = undefined;
+		started = false;
+		connected = false;
 		eda.sys_WebSocket.close(WS_ID, undefined, undefined, extensionUuid);
-	} catch {
-		// Ignore close errors
+	} catch (err) {
+		recordAgentError(err);
 	}
 }

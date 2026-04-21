@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { WebSocketBridge } from '../bridge';
+import { textResult } from './tool-result';
 
 const LAYER_HANDLERS: Record<string, string> = {
 	get_all: 'pcb.layer.getAll',
@@ -61,7 +62,7 @@ export function registerPcbLayerTools(server: McpServer, bridge: WebSocketBridge
 		},
 		async ({ action, ...params }) => {
 			const result = await bridge.send(LAYER_HANDLERS[action], params);
-			return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+			return textResult(result);
 		},
 	);
 }
